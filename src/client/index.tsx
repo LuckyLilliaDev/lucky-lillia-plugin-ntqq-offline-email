@@ -3,6 +3,7 @@ import { Loader2, Send } from 'lucide-react'
 import {
   SchemaSettings, usePluginContext, usePluginStatus, type PluginConfigState, type WebUIPlugin,
 } from '@luckylillia-dev/plugin-sdk/webui'
+import { GuideDialog } from './GuideDialog'
 
 export const name = '@luckylillia-dev/plugin-ntqq-offline-email'
 
@@ -34,11 +35,27 @@ const TestButton: React.FC<{ config: PluginConfigState }> = ({ config }) => {
   )
 }
 
-const EmailSettings = () => (
-  <SchemaSettings links={[{ label: '设置向导', href: 'https://luckylillia.com/guide/config_email' }]}>
-    {(config: PluginConfigState) => <TestButton config={config} />}
-  </SchemaSettings>
-)
+const GUIDE_URL = 'https://luckylillia.com/guide/config_email'
+
+const EmailSettings = () => {
+  const [guideOpen, setGuideOpen] = useState(false)
+  // The WebUI draws the link next to the title; catching its click here shows the guide in a dialog instead of
+  // opening the page. display: contents keeps the wrapper out of the layout.
+  const openGuide = (event: React.MouseEvent) => {
+    const link = (event.target as Element).closest('a')
+    if (link?.getAttribute('href') !== GUIDE_URL) return
+    event.preventDefault()
+    setGuideOpen(true)
+  }
+  return (
+    <div className="contents" onClickCapture={openGuide}>
+      <SchemaSettings links={[{ label: '设置向导', href: GUIDE_URL }]}>
+        {(config: PluginConfigState) => <TestButton config={config} />}
+      </SchemaSettings>
+      {guideOpen && <GuideDialog onClose={() => setGuideOpen(false)} />}
+    </div>
+  )
+}
 
 const apply: WebUIPlugin = (ctx) => {
   // Works before login and with notifications off, so they can be set up first and switched on after

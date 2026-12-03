@@ -77,13 +77,13 @@ export class EmailService {
   }
 
   async sendTestEmail(): Promise<SendResult> {
-    const timestamp = new Date().toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
-    const options = this.formatTestEmail(timestamp)
+    const timestamp = formatTime(new Date())
+    const options = formatTestEmail(timestamp)
     return this.sendEmail(options)
   }
 
   async sendOfflineNotification(botInfo: BotInfo, reason?: string): Promise<SendResult> {
-    const options = this.formatOfflineEmail(botInfo, reason)
+    const options = formatOfflineEmail(botInfo, reason)
     return this.sendEmail(options)
   }
 
@@ -99,108 +99,6 @@ export class EmailService {
         pass: config.smtp.auth.pass,
       },
     })
-  }
-
-  private formatOfflineEmail(botInfo: BotInfo, reason?: string): EmailOptions {
-    const timestamp = botInfo.timestamp.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })
-    const displayName = botInfo.nick ? `${botInfo.nick} (${botInfo.uin})` : botInfo.uin
-
-    const subject = 'NTQQ掉线邮件通知'
-
-    const reasonSection = reason
-      ? `<div class="info">
-                <p><strong>掉线原因:</strong> ${reason}</p>
-            </div>`
-      : `<p>可能的原因：</p>
-            <ul>
-                <li>网络连接中断</li>
-                <li>QQ 被强制下线</li>
-                <li>程序异常退出</li>
-            </ul>`
-
-    const html = `
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; }
-        .content { background: #f9f9f9; padding: 20px; border-radius: 0 0 8px 8px; }
-        .alert { background: #fff3cd; border-left: 4px solid #ffc107; padding: 15px; margin: 10px 0; }
-        .info { background: white; padding: 15px; margin: 10px 0; }
-        .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h2>⚠️ NTQQ掉线邮件通知</h2>
-        </div>
-        <div class="content">
-            <div class="alert">
-                <p><strong>⚠️ QQ 已掉线</strong></p>
-            </div>
-            <div class="info">
-                <p><strong>账号信息:</strong> ${displayName}</p>
-                <p><strong>掉线时间:</strong> ${timestamp}</p>
-            </div>
-            <p>您的 QQ 机器人已掉线，请及时检查并重新登录。</p>
-            ${reasonSection}
-        </div>
-        <div class="footer">
-            <p>此邮件由 LLBot 自动发送，请勿回复</p>
-        </div>
-    </div>
-</body>
-</html>
-    `.trim()
-
-    return { subject, html }
-  }
-
-  private formatTestEmail(timestamp: string): EmailOptions {
-    const subject = 'NTQQ掉线邮件通知测试'
-
-    const html = `
-<!DOCTYPE html>
-<html>
-<head>
-    <meta charset="utf-8">
-    <style>
-        body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-        .header { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; padding: 20px; border-radius: 8px 8px 0 0; }
-        .content { background: #f9f9f9; padding: 20px; border-radius: 0 0 8px 8px; }
-        .info { background: white; padding: 15px; border-left: 4px solid #667eea; margin: 10px 0; }
-        .footer { text-align: center; margin-top: 20px; color: #666; font-size: 12px; }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <div class="header">
-            <h2>🎉 NTQQ掉线邮件通知测试</h2>
-        </div>
-        <div class="content">
-            <p>您好！</p>
-            <p>这是一封来自 <strong>LLBot</strong> 的测试邮件。</p>
-            <div class="info">
-                <p><strong>📧 邮件配置测试成功</strong></p>
-                <p>发送时间: ${timestamp}</p>
-            </div>
-            <p>如果您收到这封邮件，说明邮件通知功能已正常工作。</p>
-            <p>当 QQ 掉线时，系统将自动向您发送通知邮件。</p>
-        </div>
-        <div class="footer">
-            <p>此邮件由 LLBot 自动发送，请勿回复</p>
-        </div>
-    </div>
-</body>
-</html>
-    `.trim()
-
-    return { subject, html }
   }
 
   private getErrorMessage(error: any): string {
@@ -227,5 +125,89 @@ export class EmailService {
     }
 
     return error.message || '发生未知错误'
+  }
+}
+
+function formatTime(date: Date): string {
+  return date.toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai', hour12: false })
+}
+
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, ch => `&#${ch.charCodeAt(0)};`)
+}
+
+// WebUI default theme (LuckyLillia.Bot webui/FE/styles/tokens.css), as solid colours for mail clients
+const THEME = {
+  font: "-apple-system,BlinkMacSystemFont,'Segoe UI','PingFang SC','HarmonyOS Sans SC','Microsoft YaHei UI','Microsoft YaHei',sans-serif",
+  accentFrom: '#ec4899',
+  accentTo: '#f87171',
+  accentStrong: '#db2777',
+  page: '#f1ebf8', // the light wallpaper wash
+  text: '#1f1f1f', // --text-primary
+  muted: '#8c8c8c', // --text-muted
+  hint: '#b3b3b3', // --text-hint
+  hairline: '#ededed',
+}
+
+// A white card on the WebUI wash with the accent gradient across its top; inline styles only.
+function renderEmail(lead: string, rows: [string, string][], note?: string): Pick<EmailOptions, 'html' | 'text'> {
+  const t = THEME
+  const cell = 'padding:3px 0;vertical-align:top'
+  const table = rows.map(([label, value]) =>
+    `<tr><td style="${cell};padding-right:20px;color:${t.muted};white-space:nowrap">${label}</td><td style="${cell}">${escapeHtml(value)}</td></tr>`,
+  ).join('')
+  const html = `<!DOCTYPE html>
+<html>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="margin:0;padding:0;background:${t.page}">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${t.page}" style="background:${t.page}">
+<tr><td align="center" style="padding:32px 16px">
+<div style="max-width:520px;margin:0 auto;text-align:left;background:#ffffff;border-radius:18px;overflow:hidden;font-family:${t.font};font-size:14px;line-height:1.7;color:${t.text}">
+<div style="height:4px;line-height:4px;font-size:0;background-color:${t.accentFrom};background-image:linear-gradient(105deg,${t.accentFrom} 0%,${t.accentTo} 100%)">&nbsp;</div>
+<div style="padding:24px 28px 8px">
+<p style="margin:0 0 14px;font-size:16px;font-weight:600;color:${t.accentStrong}">${escapeHtml(lead)}</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="border-collapse:collapse;font-size:14px;margin:0 0 ${note ? 14 : 20}px">${table}</table>
+${note ? `<p style="margin:0 0 20px">${escapeHtml(note)}</p>\n` : ''}</div>
+<div style="padding:12px 28px 18px;border-top:1px solid ${t.hairline};color:${t.hint};font-size:12px">幸运莉莉娅 · NTQQ掉线邮件通知</div>
+</div>
+</td></tr>
+</table>
+</body>
+</html>`
+  const width = Math.max(...rows.map(([label]) => label.length))
+  const text = [
+    lead,
+    '',
+    ...rows.map(([label, value]) => `${label.padEnd(width, '　')}  ${value}`),
+    ...note ? ['', note] : [],
+    '',
+    '-- ',
+    '幸运莉莉娅 · NTQQ掉线邮件通知',
+  ].join('\n')
+  return { html, text }
+}
+
+export function formatOfflineEmail(botInfo: BotInfo, reason?: string): EmailOptions {
+  const account = botInfo.nick ? `${botInfo.nick}（${botInfo.uin}）` : botInfo.uin
+  return {
+    subject: '幸运莉莉娅掉线通知',
+    ...renderEmail(
+      `QQ 号 ${account}${botInfo.nick ? '' : ' '}掉线了。`,
+      [
+        ['时间', formatTime(botInfo.timestamp)],
+        ['原因', reason?.trim() || 'QQ 没有给出原因'],
+      ],
+    ),
+  }
+}
+
+export function formatTestEmail(timestamp: string): EmailOptions {
+  return {
+    subject: '幸运莉莉娅掉线通知：测试邮件',
+    ...renderEmail(
+      '能收到这封邮件，说明 SMTP 设置没问题。',
+      [['发送时间', timestamp]],
+      '以后 QQ 掉线，通知会发到这个邮箱。',
+    ),
   }
 }

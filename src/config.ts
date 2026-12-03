@@ -54,7 +54,7 @@ export const EmailSchema: Schema<EmailSettings> = Schema.object({
     ]).default(false).description('加密方式'),
     auth: Schema.object({
       user: Schema.string().default('').description('用户名'),
-      pass: Schema.string().role('secret').default('').description('密码：建议使用应用专用密码（Gmail、Outlook 等）'),
+      pass: Schema.string().role('secret').default('').description('密码'),
     }),
   }),
   from: Schema.string().default('').description('发件人邮箱'),
